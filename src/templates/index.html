@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💰 AI Invoice Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);min-height:100vh;padding:20px}
+.container{max-width:800px;margin:0 auto}
+h1{color:#fff;text-align:center;font-size:2.2em;margin-bottom:10px}
+.subtitle{color:rgba(255,255,255,.85);text-align:center;margin-bottom:30px}
+.card{background:#fff;border-radius:16px;padding:30px;margin-bottom:20px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+label{display:block;font-weight:600;margin-bottom:6px;color:#333}
+input,select,textarea{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10px;font-size:15px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#f5576c}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.service-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;margin:8px 0;align-items:end}
+.btn{background:linear-gradient(135deg,#f093fb,#f5576c);color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;width:100%;transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn-sm{padding:10px;width:auto;font-size:14px}
+.btn-outline{background:transparent;border:2px solid #f5576c;color:#f5576c}
+.result{background:#fdf2f8;border-radius:12px;padding:20px;margin-top:20px;border-left:4px solid #f5576c}
+.result h3{color:#f5576c;margin-bottom:10px}
+.invoice-table{width:100%;border-collapse:collapse;margin:15px 0}
+.invoice-table th,.invoice-table td{padding:10px;text-align:left;border-bottom:1px solid #fce7f3}
+.invoice-table th{background:#fdf2f8;font-weight:600;color:#9d174d}
+.total-row{font-weight:700;font-size:1.1em;color:#9d174d}
+.loading{text-align:center;padding:30px;color:#f5576c;font-size:1.1em}
+.hidden{display:none}
+.tabs{display:flex;gap:8px;margin-bottom:15px}
+.tab{padding:8px 16px;border-radius:8px;background:#f1f5f9;border:none;cursor:pointer;font-weight:500}
+.tab.active{background:linear-gradient(135deg,#f093fb,#f5576c);color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💰 AI Invoice Generator</h1>
+<p class="subtitle">Powered by MiMo V2.5 — Create professional invoices and proposals</p>
+<div class="card">
+<div class="tabs">
+<button class="tab active" onclick="showTab('invoice')">📄 Invoice</button>
+<button class="tab" onclick="showTab('proposal')">📋 Proposal</button>
+</div>
+<div id="invoiceForm">
+<label>Client Name</label>
+<input id="client" placeholder="Acme Corporation">
+<div class="row" style="margin-top:15px">
+<div><label>Currency</label><select id="currency"><option value="USD">$ USD</option><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option><option value="CAD">CA$ CAD</option><option value="AUD">A$ AUD</option></select></div>
+<div><label>Tax Rate (%)</label><input id="taxRate" type="number" value="10"></div>
+</div>
+<h4 style="margin-top:20px">Services</h4>
+<div id="servicesContainer">
+<div class="service-row">
+<div><label>Description</label><input class="svc-desc" placeholder="Web Design"></div>
+<div><label>Qty</label><input class="svc-qty" type="number" value="1"></div>
+<div><label>Rate ($)</label><input class="svc-rate" type="number" value="500"></div>
+<div><label>&nbsp;</label><button class="btn btn-sm btn-outline" onclick="removeService(this)">✕</button></div>
+</div>
+</div>
+<button class="btn btn-sm btn-outline" onclick="addService()" style="margin-top:10px">+ Add Service</button>
+</div>
+<div id="proposalForm" class="hidden">
+<label>Client</label><input id="propClient" placeholder="Client name">
+<label style="margin-top:10px">Project</label><input id="propProject" placeholder="Project name">
+<label style="margin-top:10px">Deliverables</label><textarea id="propDeliverables" placeholder="One deliverable per line..."></textarea>
+</div>
+<button class="btn" onclick="generate()" style="margin-top:20px">✨ Generate</button>
+<div id="result" class="result hidden"></div>
+<div id="loading" class="loading hidden">⏳ Generating document...</div>
+</div>
+</div>
+<script>
+let activeTab='invoice';
+function showTab(t){activeTab=t;document.getElementById('invoiceForm').classList.toggle('hidden',t!=='invoice');document.getElementById('proposalForm').classList.toggle('hidden',t!=='proposal');document.querySelectorAll('.tab').forEach((b,i)=>{b.classList.toggle('active',(i===0&&t==='invoice')||(i===1&&t==='proposal'));});}
+function addService(){const r=document.querySelector('.service-row').cloneNode(true);r.querySelectorAll('input').forEach(i=>i.value='');document.getElementById('servicesContainer').appendChild(r);}
+function removeService(btn){if(document.querySelectorAll('.service-row').length>1)btn.closest('.service-row').remove();}
+async function generate(){
+const payload=activeTab==='invoice'?{
+mode:'invoice',client:document.getElementById('client').value,
+services:[...document.querySelectorAll('.service-row')].map(r=>({description:r.querySelector('.svc-desc').value,quantity:parseFloat(r.querySelector('.svc-qty').value)||1,rate:parseFloat(r.querySelector('.svc-rate').value)||0})),
+currency:document.getElementById('currency').value,tax_rate:document.getElementById('taxRate').value
+}:{mode:'proposal',client:document.getElementById('propClient').value,project:document.getElementById('propProject').value,deliverables:document.getElementById('propDeliverables').value.split('\n').filter(d=>d.trim())};
+if(!payload.client){alert('Client is required');return;}
+document.getElementById('loading').classList.remove('hidden');document.getElementById('result').classList.add('hidden');
+try{
+const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+const data=await res.json();
+const el=document.getElementById('result');
+if(data.line_items||data.subtotal){
+el.innerHTML=`<h3>📄 Invoice ${data.invoice_number||''}</h3>
+<table class="invoice-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+${(data.line_items||[]).map(i=>`<tr><td>${i.description}</td><td>${i.quantity}</td><td>$${i.rate}</td><td>$${i.amount}</td></tr>`).join('')}
+<tr class="total-row"><td colspan="3">Subtotal</td><td>$${data.subtotal||0}</td></tr>
+<tr><td colspan="3">Tax (${data.tax_rate||0}%)</td><td>$${data.tax||0}</td></tr>
+<tr class="total-row"><td colspan="3">Total</td><td>$${data.total||0}</td></tr></tbody></table>`;
+}else{el.innerHTML='<h3>📋 Proposal</h3><pre>'+JSON.stringify(data,null,2)+'</pre>';}
+el.classList.remove('hidden');
+}catch(e){alert('Error: '+e.message);}
+finally{document.getElementById('loading').classList.add('hidden');}
+}
+</script>
+</body>
+</html>
